@@ -22,3 +22,12 @@ layout: single
   </p>
 </details>
 
+
+<details>
+  <summary><strong>Exit, Voice and Loyalty Cards: Coles, Woolworths and the cost of leaving</strong></summary>
+
+  <p style="margin-top:10px;">
+    <a href="/website-update/supermarket-exit-checker/">Supermarket Exit Checker: what would it cost you to leave Coles and Woolworths?</a>
+  </p>
+</details>
+
