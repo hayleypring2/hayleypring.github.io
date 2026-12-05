@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="What would it cost you to leave Coles and Woolworths? An itemised receipt for your postcode, by Hayley Pring.">
+<title>Supermarket Exit Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: controls on the left, an itemised till receipt on the right; stacked on phones */
+:root {
+  --page: #e9ecef; --paper: #ffffff; --line: #cfd4da;
+  --ink: #111418; --ink2: #4a5058; --ink3: #6f7680;
+  --leave: #1d4ea0; --stay: #b0124a;
+  --display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --till: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0d1014; --paper: #1a1f26; --line: #343b45;
+    --ink: #eef1f4; --ink2: #b8bfc8; --ink3: #8d95a0; --leave: #86aef2; --stay: #f27ea2; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0d1014; --paper: #1a1f26; --line: #343b45;
+  --ink: #eef1f4; --ink2: #b8bfc8; --ink3: #8d95a0; --leave: #86aef2; --stay: #f27ea2; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 36px 56px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  grid-template-areas: "side receipt" "notes receipt"; gap: 26px 48px; align-items: start; }
+.side { grid-area: side; } .receipt { grid-area: receipt; } .notes { grid-area: notes; }
+@media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "receipt" "notes"; gap: 28px; } }
+
+/* Left column */
+.side { display: grid; gap: 26px; min-width: 0; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 5vw, 46px); line-height: 1.04; margin: 0; text-wrap: balance; letter-spacing: -0.015em; }
+.intro { color: var(--ink2); margin: 10px 0 0; max-width: 52ch; }
+label { font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+label output { font-family: var(--till); font-weight: 600; }
+#place { width: 100%; font: 600 20px var(--till); padding: 12px 14px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); letter-spacing: 0.02em; }
+#place:focus-visible { outline: 3px solid var(--leave); outline-offset: 2px; }
+.hint { font-size: 13px; color: var(--ink3); margin: 6px 0 0; }
+.hint.err { color: var(--stay); }
+.sliders { display: grid; gap: 18px; }
+input[type=range] { width: 100%; accent-color: var(--ink); }
+input[type=range]:focus-visible { outline: 3px solid var(--leave); outline-offset: 4px; }
+.notes { font-size: 13px; color: var(--ink3); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.notes p { margin: 0; }
+
+/* The receipt */
+.receipt { background: var(--paper); color: var(--ink); font-family: var(--till); font-size: 13.5px; line-height: 1.55;
+  padding: 26px 24px 30px; position: relative; min-width: 0;
+  --tooth: 9px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%;
+  padding-bottom: calc(30px + var(--tooth)); filter: drop-shadow(0 1px 0 var(--line)); }
+@media (min-width: 821px) { .receipt { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: rotate(0.6deg); } }
+.r-head { text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.r-head b { display: block; font-family: var(--display); font-size: 21px; letter-spacing: 0.01em; text-transform: none; margin-bottom: 2px; }
+.r-head span { font-size: 11.5px; color: var(--ink2); }
+.rule { border: 0; border-top: 1.5px dashed var(--ink3); margin: 12px 0; }
+.rule.double { border-top: 3px double var(--ink); }
+.ln { display: flex; gap: 8px; align-items: baseline; }
+.ln .k { flex: 0 1 auto; min-width: 0; }
+.ln .dots { flex: 1 1 12px; border-bottom: 1.5px dotted var(--ink3); transform: translateY(-4px); min-width: 12px; }
+.ln .v { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; }
+.ln.sub { color: var(--ink2); padding-left: 2ch; font-size: 12.5px; }
+.ln.label .dots { display: none; }
+.ln.strong { font-weight: 600; }
+.sec { text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em; margin-top: 10px; }
+.pos { color: var(--leave); } .neg { color: var(--stay); }
+.total { text-align: center; padding: 6px 0 2px; }
+.total .t1 { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 12px; }
+.total .t2 { font-family: var(--display); font-size: clamp(34px, 8vw, 44px); line-height: 1.05; margin: 4px 0; }
+.total .t3 { color: var(--ink2); font-size: 12.5px; max-width: 34ch; margin: 0 auto; line-height: 1.5; }
+.small { font-size: 11.5px; color: var(--ink3); text-align: center; margin-top: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.code { height: 38px; margin: 14px auto 0; width: 70%; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px, var(--ink) 8px 11px, transparent 11px 12px); opacity: 0.85; }
+#loading { font-size: 13px; color: var(--ink3); text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <section class="side">
+    <div>
+      <h1>What would it cost you to leave Coles and Woolworths?</h1>
+      <p class="intro">Type your postcode or suburb. You'll get an itemised receipt for a typical household there: what moving part of the weekly shop to Aldi saves at the till, and what the extra driving costs.</p>
+    </div>
+    <div>
+      <label for="place">Postcode or suburb</label>
+      <input id="place" list="suburbs" inputmode="search" autocomplete="off" placeholder="6155 or Canning Vale" value="6155">
+      <datalist id="suburbs"></datalist>
+      <p class="hint" id="hint">Showing an example: 6155, Canning Vale WA.</p>
+    </div>
+    <div class="sliders" aria-label="Your shop">
+      <div><label for="spend">Weekly grocery spend <output id="spendOut"></output></label>
+        <input id="spend" type="range" min="80" max="400" step="10" value="200"></div>
+      <div><label for="share">Share of your shop Aldi could supply <output id="shareOut"></output></label>
+        <input id="share" type="range" min="10" max="90" step="10" value="70"></div>
+      <div><label for="vot">What an hour of your time is worth <output id="votOut"></output></label>
+        <input id="vot" type="range" min="0" max="40" step="5" value="15"></div>
+    </div>
+  </section>
+  <div class="notes">
+      <p>A typical household is the population-weighted median of the postcode's 2021 Census mesh blocks. Straight-line distances to the nearest stores are converted to driving distance and time with ratios measured on 2,000 routed trips. Driving costs $0.30 a km for fuel, tyres and servicing, plus your time, for one round trip a week. Aldi is 15% cheaper than Coles and Woolworths on what it stocks; IGA and other independents are about 25% dearer (CHOICE, June 2026). Postcode figures use a $200 shop, 70% at Aldi and $15 an hour.</p>
+      <p>Stores: OpenStreetMap (December 2026), which misses a few recent Aldis. People: ABS Census 2021. Rough for a single street; better for comparing places.</p>
+      <p>Made by Hayley Pring, from the post <i>Exit, Voice and Loyalty Cards</i>. These are my own views and not those of my employer.</p>
+  </div>
+
+  <article class="receipt" aria-live="polite">
+    <div class="r-head"><b>Exit Receipt</b><span id="rDate">Typical household</span></div>
+    <hr class="rule">
+    <div id="rBody"><p id="loading">Loading 2,637 postcodes…</p></div>
+    <div class="code" aria-hidden="true"></div>
+    <div class="small">Exit, Voice and Loyalty Cards</div>
+  </article>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cents = v => "$" + Math.abs(v).toFixed(2);
+const pct = v => Math.round(v * 100) + "%";
+let D = null, current = "6155";
+
+// Linear interpolation with flat ends, as numpy.interp
+function interp(x, xs, ys) {
+  if (x <= xs[0]) return ys[0];
+  for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  return ys[ys.length - 1];
+}
+// Road km and minutes one way for a straight-line distance
+function trip(sl) {
+  const t = D.travel, ratio = interp(sl, t.sl, t.ratio), speed = interp(sl, t.sl, t.speed);
+  return { km: sl * ratio, mins: sl * ratio / speed * 60 };
+}
+// Extra weekly driving to a store compared with the nearest Coles or Woolworths, split into running cost and time
+function extraDrive(slTo, slBase, vot) {
+  const a = trip(slTo), b = trip(slBase), n = 2 * D.params.trips_per_week;
+  const km = Math.max(a.km - b.km, 0), mins = Math.max(a.mins - b.mins, 0);
+  const run = km * n * D.params.cost_per_km, time = mins * n / 60 * vot;
+  return { km, mins, run, time, total: run + time };
+}
+
+function resolve(text) {
+  const s = text.trim();
+  const m = s.match(/(\d{4})\s*$/);
+  if (m && D.postcodes[m[1]]) return m[1];
+  if (/^\d{3}$/.test(s) && D.postcodes["0" + s]) return "0" + s;
+  const lower = s.toLowerCase();
+  if (lower.length >= 3) {
+    const hit = D.suburbs.find(x => x.toLowerCase().startsWith(lower + " ")) || D.suburbs.find(x => x.toLowerCase().startsWith(lower));
+    if (hit) return hit.slice(-4);
+  }
+  return null;
+}
+
+// One receipt line with dotted leaders
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const ln = (k, v, cls = "") => `<div class="ln ${cls}"><span class="k">${esc(k)}</span><span class="dots"></span><span class="v">${v}</span></div>`;
+const signed = v => `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : "−"}${cents(v)}</span>`;
+
+function render() {
+  const pc = D.postcodes[current];
+  const S = +$("spend").value, share = +$("share").value / 100, vot = +$("vot").value;
+  $("spendOut").textContent = "$" + S; $("shareOut").textContent = Math.round(share * 100) + "%"; $("votOut").textContent = "$" + vot;
+
+  const [dDuo, dAldi, dInd] = pc.d;
+  const farAldi = dAldi > 100;
+  const till = share * S * D.params.aldi_discount;
+  const aldi = extraDrive(dAldi, dDuo, vot), ind = extraDrive(dInd, dDuo, vot);
+  const premium = S * D.params.iga_premium;
+  const aldiNet = farAldi ? -Infinity : till - aldi.total;
+  const indNet = -premium - ind.total;
+  const best = Math.max(aldiNet, indNet), viaAldi = aldiNet >= indNet;
+  const t = trip(dDuo), a = trip(dAldi), i = trip(dInd);
+  const place = (pc.places[0] || "").toUpperCase();
+  const today = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }).toUpperCase();
+  $("rDate").textContent = `Postcode ${current} · ${place} ${pc.state.toUpperCase()} · ${today}`;
+
+  let why;
+  if (best > 0) why = `by moving ${Math.round(share * 100)}% of a $${S} shop to Aldi`;
+  else if (farAldi) why = "No Aldi within 100 km. The cheapest way out is an independent, about 25% dearer.";
+  else why = viaAldi ? "Even Aldi, the cheapest option, costs more than staying." : "Leaving costs more than staying, whichever store you choose.";
+
+  $("rBody").innerHTML =
+    ln("Weekly shop", cents(S)) +
+    ln("Moved to Aldi", Math.round(share * 100) + "%") +
+    `<div class="sec">Aldi</div>` +
+    (farAldi ? ln("Nearest store", "over 100 km", "sub") :
+      ln("Till saving, 15% off", signed(till), "sub") +
+      ln(`Extra drive ${aldi.mins.toFixed(0)} min, ${aldi.km.toFixed(1)} km each way`, "", "sub label") +
+      ln("  Fuel and wear", signed(-aldi.run), "sub") +
+      ln(`  Your time at $${vot}/h`, signed(-aldi.time), "sub") +
+      ln("Aldi net", signed(aldiNet), "strong")) +
+    `<div class="sec">IGA or other independent</div>` +
+    ln("25% dearer, whole shop", signed(-premium), "sub") +
+    ln(`Extra drive ${ind.mins.toFixed(0)} min, ${ind.km.toFixed(1)} km`, signed(-ind.total), "sub") +
+    ln("Independent net", signed(indNet), "strong") +
+    `<hr class="rule double">` +
+    `<div class="total"><div class="t1">${best > 0 ? "You save" : "Leaving costs you"}</div>` +
+    `<div class="t2 ${best > 0 ? "pos" : "neg"}">${cents(best)}<span style="font-size:.45em"> /wk</span></div>` +
+    `<div class="t3">${esc(why)}</div></div>` +
+    `<hr class="rule double">` +
+    `<div class="sec">Nearest stores, by car</div>` +
+    ln("Coles or Woolworths", `${t.km.toFixed(1)} km · ${t.mins.toFixed(0)} min`, "sub") +
+    ln("Aldi", farAldi ? "over 100 km" : `${a.km.toFixed(1)} km · ${a.mins.toFixed(0)} min`, "sub") +
+    ln("Independent", `${i.km.toFixed(1)} km · ${i.mins.toFixed(0)} min`, "sub") +
+    `<hr class="rule">` +
+    `<div class="sec">Across ${current} · ${pc.pop.toLocaleString("en-AU")} people</div>` +
+    ln("Within 2 extra min of Aldi", `${pct(pc.within2)} <span style="color:var(--ink3)">(Aus ${pct(D.national.within2)})</span>`, "sub") +
+    ln("Would save by moving", `${pct(pc.save)} <span style="color:var(--ink3)">(Aus ${pct(D.national.save)})</span>`, "sub") +
+    ln("Leaving costs more than staying", `<span class="${pc.captive > 0.5 ? "neg" : ""}">${pct(pc.captive)}</span> <span style="color:var(--ink3)">(Aus ${(D.national.captive_people / 1e6).toFixed(1)}m)</span>`, "sub");
+}
+
+function lookup() {
+  const v = $("place").value;
+  if (!v.trim() || !D) return;
+  const pc = resolve(v);
+  if (pc) {
+    current = pc;
+    $("hint").classList.remove("err");
+    const p = D.postcodes[pc];
+    $("hint").textContent = `Showing ${pc}: ${p.places.join(", ")} ${p.state}.`;
+    try { localStorage.setItem("exit-place", v); } catch (e) {}
+    render();
+  } else if (v.trim().length >= 4) {
+    $("hint").classList.add("err");
+    $("hint").textContent = "No match. Try a four-digit postcode, or pick a suburb from the list.";
+  }
+}
+
+fetch("postcodes.json").then(r => r.json()).then(data => {
+  D = data;
+  $("suburbs").innerHTML = D.suburbs.map(s => `<option value="${esc(s)}">`).join("");
+  let saved = null;
+  try { saved = localStorage.getItem("exit-place"); } catch (e) {}
+  if (saved && resolve(saved)) { $("place").value = saved; lookup(); } else render();
+}).catch(() => { $("rBody").innerHTML = `<p id="loading">The postcode data didn't load. Refresh the page to try again.</p>`; });
+
+$("place").addEventListener("input", lookup);
+$("place").addEventListener("change", lookup);
+["spend", "share", "vot"].forEach(id => $(id).addEventListener("input", () => D && render()));
+</script>
+</body>
+</html>
